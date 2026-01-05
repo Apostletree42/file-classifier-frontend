@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import axios from 'axios';
 import './App.css';
 
@@ -15,6 +15,19 @@ interface PredictionResponse {
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
+// File type icons mapping
+const getFileIcon = (ext: string): string => {
+  const icons: Record<string, string> = {
+    pdf: '📕', doc: '📘', docx: '📘', txt: '📝', 
+    jpg: '🖼️', jpeg: '🖼️', png: '🖼️', gif: '🎞️',
+    mp3: '🎵', wav: '🎵', mp4: '🎬', avi: '🎬',
+    zip: '📦', rar: '📦', exe: '⚙️', dll: '🔧',
+    html: '🌐', css: '🎨', js: '💛', py: '🐍',
+    java: '☕', cpp: '⚡', json: '📋', xml: '📰',
+  };
+  return icons[ext.toLowerCase()] || '📄';
+};
+
 function App() {
   const [file, setFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
@@ -22,13 +35,13 @@ function App() {
   const [error, setError] = useState<string>('');
   const [dragActive, setDragActive] = useState(false);
 
-  const handleFileChange = (selectedFile: File) => {
+  const handleFileChange = useCallback((selectedFile: File) => {
     setFile(selectedFile);
     setResult(null);
     setError('');
-  };
+  }, []);
 
-  const handleDrag = (e: React.DragEvent) => {
+  const handleDrag = useCallback((e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
     if (e.type === "dragenter" || e.type === "dragover") {
@@ -36,9 +49,9 @@ function App() {
     } else if (e.type === "dragleave") {
       setDragActive(false);
     }
-  };
+  }, []);
 
-  const handleDrop = (e: React.DragEvent) => {
+  const handleDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
     setDragActive(false);
@@ -46,7 +59,7 @@ function App() {
     if (e.dataTransfer.files && e.dataTransfer.files[0]) {
       handleFileChange(e.dataTransfer.files[0]);
     }
-  };
+  }, [handleFileChange]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -73,27 +86,115 @@ function App() {
         }
       );
       setResult(response.data);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    } catch (err: any) {
-      setError(err.response?.data?.detail || 'Prediction failed');
+    } catch (err: unknown) {
+      if (axios.isAxiosError(err)) {
+        setError(err.response?.data?.detail || 'Prediction failed. Please try again.');
+      } else {
+        setError('An unexpected error occurred.');
+      }
     } finally {
       setLoading(false);
     }
   };
 
-  return (
-    <div className="App">
-      <div className="container">
-        <div className="header">
-          <div className="icon">🔍</div>
-          <h1>File Fragment Classifier</h1>
-          <p className="subtitle">AI-powered file type detection from binary fragments</p>
-        </div>
+  const formatFileSize = (bytes: number): string => {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  };
 
-        <div className="card">
-          <form onSubmit={handleSubmit}>
+  return (
+    <div className="app">
+      {/* Animated background elements */}
+      <div className="bg-grid" />
+      <div className="bg-glow bg-glow-1" />
+      <div className="bg-glow bg-glow-2" />
+      <div className="bg-glow bg-glow-3" />
+      
+      <div className="container">
+        {/* Header Section */}
+        <header className="header">
+          <div className="header-top">
+            <div className="logo-icon">
+              <div className="logo-rings">
+                <span className="ring ring-1" />
+                <span className="ring ring-2" />
+                <span className="ring ring-3" />
+              </div>
+              <svg viewBox="0 0 24 24" fill="none">
+                <path d="M9 12l2 2 4-4" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+              </svg>
+            </div>
+            
+            <div className="title-section">
+              <h1 className="title">
+                <span className="title-file">File</span>
+                <span className="title-forensics">Forensics</span>
+              </h1>
+              <p className="tagline">
+                <span className="tagline-icon">◈</span>
+                Deep Learning Fragment Classifier
+                <span className="tagline-icon">◈</span>
+              </p>
+            </div>
+          </div>
+
+          <div className="stats-bar">
+            <div className="stat">
+              <div className="stat-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+                  <polyline points="14,2 14,8 20,8"/>
+                </svg>
+              </div>
+              <div className="stat-content">
+                <span className="stat-value">75</span>
+                <span className="stat-label">File Types</span>
+              </div>
+            </div>
+            
+            <div className="stat-separator">
+              <span className="separator-dot" />
+            </div>
+            
+            <div className="stat">
+              <div className="stat-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M22 11.08V12a10 10 0 11-5.93-9.14"/>
+                  <polyline points="22 4 12 14.01 9 11.01"/>
+                </svg>
+              </div>
+              <div className="stat-content">
+                <span className="stat-value">98%</span>
+                <span className="stat-label">Accuracy</span>
+              </div>
+            </div>
+            
+            <div className="stat-separator">
+              <span className="separator-dot" />
+            </div>
+            
+            <div className="stat">
+              <div className="stat-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                  <path d="M3 9h18M9 21V9"/>
+                </svg>
+              </div>
+              <div className="stat-content">
+                <span className="stat-value">512B</span>
+                <span className="stat-label">Fragment</span>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        {/* Main Card */}
+        <main className="main-card">
+          <form onSubmit={handleSubmit} className="upload-form">
+            {/* Upload Zone */}
             <div
-              className={`dropzone ${dragActive ? 'active' : ''} ${file ? 'has-file' : ''}`}
+              className={`dropzone ${dragActive ? 'dropzone--active' : ''} ${file ? 'dropzone--has-file' : ''} ${loading ? 'dropzone--loading' : ''}`}
               onDragEnter={handleDrag}
               onDragLeave={handleDrag}
               onDragOver={handleDrag}
@@ -105,107 +206,171 @@ function App() {
                 onChange={(e) => e.target.files && handleFileChange(e.target.files[0])}
                 accept="*/*"
                 disabled={loading}
-                style={{ display: 'none' }}
               />
               
               {!file ? (
-                <label htmlFor="file-input" className="dropzone-label">
-                  <div className="upload-icon">📁</div>
-                  <p className="dropzone-text">
-                    <strong>Click to upload</strong> or drag and drop
-                  </p>
-                  <p className="dropzone-hint">Any file type supported</p>
+                <label htmlFor="file-input" className="dropzone-content">
+                  <div className="dropzone-icon">
+                    <svg viewBox="0 0 64 64" fill="none">
+                      <rect x="8" y="16" width="48" height="40" rx="4" stroke="currentColor" strokeWidth="2" strokeDasharray="4 2"/>
+                      <path d="M32 28v20M24 36l8-8 8 8" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+                    </svg>
+                  </div>
+                  <div className="dropzone-text">
+                    <span className="dropzone-primary">Drop your file here</span>
+                    <span className="dropzone-secondary">or <strong>browse</strong> to upload</span>
+                  </div>
+                  <div className="dropzone-formats">
+                    Supports all file formats • Binary fragment analysis
+                  </div>
                 </label>
               ) : (
-                <div className="file-selected">
-                  <div className="file-icon">📄</div>
-                  <div className="file-info">
-                    <p className="file-name">{file.name}</p>
-                    <p className="file-size">{(file.size / 1024).toFixed(2)} KB</p>
+                <div className="file-preview">
+                  <div className="file-preview-icon">
+                    {getFileIcon(file.name.split('.').pop() || '')}
+                  </div>
+                  <div className="file-preview-info">
+                    <span className="file-preview-name">{file.name}</span>
+                    <span className="file-preview-meta">
+                      {formatFileSize(file.size)} • Ready to analyze
+                    </span>
                   </div>
                   <button
                     type="button"
-                    className="remove-btn"
-                    onClick={() => setFile(null)}
+                    className="file-remove-btn"
+                    onClick={(e) => { e.preventDefault(); setFile(null); setResult(null); }}
                     disabled={loading}
+                    aria-label="Remove file"
                   >
-                    ✕
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <path d="M18 6L6 18M6 6l12 12" strokeLinecap="round"/>
+                    </svg>
                   </button>
+                </div>
+              )}
+
+              {/* Loading overlay */}
+              {loading && (
+                <div className="loading-overlay">
+                  <div className="loading-spinner">
+                    <div className="spinner-ring" />
+                    <div className="spinner-ring" />
+                    <div className="spinner-ring" />
+                  </div>
+                  <span className="loading-text">Analyzing binary patterns...</span>
                 </div>
               )}
             </div>
 
+            {/* Submit Button */}
             <button
               type="submit"
-              className="classify-btn"
+              className="submit-btn"
               disabled={!file || loading}
             >
-              {loading ? (
-                <>
-                  <span className="spinner"></span>
-                  Analyzing...
-                </>
-              ) : (
-                <>
-                  <span>🚀</span>
-                  Classify File
-                </>
-              )}
+              <span className="btn-content">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <circle cx="11" cy="11" r="8"/>
+                  <path d="M21 21l-4.35-4.35" strokeLinecap="round"/>
+                </svg>
+                <span>{loading ? 'Processing...' : 'Classify File Type'}</span>
+              </span>
+              <div className="btn-shimmer" />
             </button>
           </form>
 
+          {/* Error State */}
           {error && (
-            <div className="alert error">
-              <span>⚠️</span>
-              <p>{error}</p>
+            <div className="alert alert--error">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <circle cx="12" cy="12" r="10"/>
+                <path d="M12 8v4M12 16h.01" strokeLinecap="round"/>
+              </svg>
+              <span>{error}</span>
             </div>
           )}
 
+          {/* Results Section */}
           {result && (
             <div className="results">
               <div className="results-header">
-                <h2>Classification Results</h2>
-                <span className="badge">{result.filename}</span>
+                <div className="results-title">
+                  <h2>Classification Results</h2>
+                  <span className="results-subtitle">Top 3 predictions by confidence</span>
+                </div>
+                <div className="results-file-badge">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+                    <polyline points="14,2 14,8 20,8"/>
+                  </svg>
+                  <span>{result.filename}</span>
+                </div>
               </div>
-              
-              <div className="predictions">
+
+              <div className="predictions-grid">
                 {result.predictions.map((pred, idx) => (
-                  <div key={idx} className="prediction-item">
+                  <div 
+                    key={idx} 
+                    className={`prediction-card ${idx === 0 ? 'prediction-card--primary' : ''}`}
+                    style={{ animationDelay: `${idx * 100}ms` }}
+                  >
                     <div className="prediction-rank">
-                      <span className="rank-number">#{idx + 1}</span>
+                      {idx === 0 ? (
+                        <svg viewBox="0 0 24 24" fill="currentColor">
+                          <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                        </svg>
+                      ) : (
+                        <span>#{idx + 1}</span>
+                      )}
                     </div>
                     
-                    <div className="prediction-content">
-                      <div className="prediction-header">
-                        <span className="file-type">.{pred.class}</span>
-                        <span className="confidence-value">
-                          {(pred.confidence * 100).toFixed(1)}%
-                        </span>
+                    <div className="prediction-body">
+                      <div className="prediction-type">
+                        <span className="type-icon">{getFileIcon(pred.class)}</span>
+                        <span className="type-ext">.{pred.class}</span>
                       </div>
                       
-                      <div className="progress-bar">
-                        <div
-                          className="progress-fill"
-                          style={{
-                            width: `${pred.confidence * 100}%`,
-                            backgroundColor: idx === 0 ? '#10b981' : idx === 1 ? '#3b82f6' : '#6366f1'
-                          }}
-                        />
+                      <div className="prediction-confidence">
+                        <div className="confidence-bar">
+                          <div 
+                            className="confidence-fill"
+                            style={{ 
+                              width: `${pred.confidence * 100}%`,
+                              animationDelay: `${idx * 100 + 200}ms`
+                            }}
+                          />
+                        </div>
+                        <span className="confidence-value">{(pred.confidence * 100).toFixed(1)}%</span>
                       </div>
                     </div>
                   </div>
                 ))}
               </div>
 
-              <div className="info-box">
-                <p>ℹ️ Analysis based on first 512 bytes of file</p>
+              <div className="results-info">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <circle cx="12" cy="12" r="10"/>
+                  <path d="M12 16v-4M12 8h.01" strokeLinecap="round"/>
+                </svg>
+                <span>Classification based on first 512 bytes using LFCNN1 neural network architecture</span>
               </div>
             </div>
           )}
-        </div>
+        </main>
 
+        {/* Footer */}
         <footer className="footer">
-          <p>Powered by LFCNN1 Deep Learning Model</p>
+          <div className="footer-content">
+            <div className="footer-brand">
+              <span className="footer-logo">⚡</span>
+              <span>Powered by LFCNN1 Deep Learning</span>
+            </div>
+            <div className="footer-tech">
+              <span className="tech-badge">PyTorch</span>
+              <span className="tech-badge">FastAPI</span>
+              <span className="tech-badge">React</span>
+            </div>
+          </div>
         </footer>
       </div>
     </div>
